@@ -224,3 +224,7 @@ docs/             figures, results.json, GIF
 ## License
 
 MIT. Copyright (c) 2026 Emilio Gappa.
+
+---
+
+Built and maintained by [Emilio Gappa](https://gappa.me) · [LinkedIn](https://www.linkedin.com/in/emiliogappa/)

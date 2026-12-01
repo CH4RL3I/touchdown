@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "touchdown"
+abstract: "Vision-based drone landing: detect the pad, estimate pose, guide the descent. 86/100 simulated landings, median 9.9 cm, ~370 fps on a laptop CPU."
+authors:
+  - family-names: Gappa
+    given-names: Emilio
+repository-code: "https://github.com/CH4RL3I/touchdown"
+url: "https://gappa.me"
+license: MIT
+version: "v0.1.0"
+date-released: "2026-09-30"
