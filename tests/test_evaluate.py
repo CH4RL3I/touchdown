@@ -69,3 +69,58 @@ def test_summary_distinguishes_landing_success_and_aborts(episode):
     assert result["mean_descent_time_s"] == pytest.approx(5.0)
     assert result["detection_rate_above_commit_altitude"] == pytest.approx(2 / 3)
     assert result["runtime_ms"]["fps_at_mean"] == pytest.approx(200)
+
+
+def test_summary_uses_frame_totals_for_latency_and_fps_percentiles(episode):
+    timings = np.array([[1, 2, 3], [2, 4, 6], [3, 6, 9], [4, 8, 12]], dtype=float)
+
+    runtime = summarise([replace(episode, timing_ms=timings)])["runtime_ms"]
+
+    assert runtime["frames"] == 4
+    assert runtime["perception_mean"] == pytest.approx(2.5)
+    assert runtime["filter_mean"] == pytest.approx(5.0)
+    assert runtime["guidance_mean"] == pytest.approx(7.5)
+    assert runtime["total_mean"] == pytest.approx(15.0)
+    assert runtime["total_p95"] == pytest.approx(23.1)
+    assert runtime["total_p99"] == pytest.approx(23.82)
+    assert runtime["total_max"] == pytest.approx(24.0)
+    assert runtime["fps_at_mean"] == pytest.approx(1000 / 15)
+    assert runtime["fps_at_p95"] == pytest.approx(1000 / 23.1)
+
+
+def test_summary_reports_landing_error_distribution_and_strict_pad_boundary(episode):
+    landings = [
+        replace(episode, touchdown_error=error, touchdown_xy=np.array([error, 0.0]))
+        for error in (0.3, 0.9, 1.2)
+    ]
+
+    errors = summarise(landings)["touchdown_error_m"]
+
+    assert errors["median"] == pytest.approx(0.9)
+    assert errors["p90"] == pytest.approx(1.14)
+    assert errors["p95"] == pytest.approx(1.17)
+    assert errors["max"] == pytest.approx(1.2)
+    assert errors["rms"] == pytest.approx(np.sqrt(0.78))
+    assert errors["within_pad_half_size"] == pytest.approx(1 / 3)
+
+
+def test_summary_uses_timeout_outcome_when_no_abort_reason_is_available(episode):
+    timeout = replace(
+        episode,
+        outcome="timeout",
+        abort_reason="",
+        touchdown_error=np.nan,
+        touchdown_xy=np.full(2, np.nan),
+    )
+
+    result = summarise([timeout, timeout])
+
+    assert result["aborted_or_timeout"] == {"timeout": 2}
+    assert result["landed"] == 0
+    assert result["success_rate"] == 0
+    assert result["mean_descent_time_s"] is None
+    errors = result["touchdown_error_m"]
+    assert errors["mean"] is None
+    assert errors["rms"] is None
+    assert errors["within_pad_half_size"] is None
+    assert np.isnan(errors["p90"])
